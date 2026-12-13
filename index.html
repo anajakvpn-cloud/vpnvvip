@@ -58,10 +58,13 @@ code{flex:1;min-width:0;font:600 11px/1.5 ui-monospace,'SF Mono',Menlo,Consolas,
 .sm{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;padding:0 11px;border-radius:10px;border:0;font-weight:700;font-size:12px;color:var(--ink);background:var(--soft);cursor:pointer;text-decoration:none;white-space:nowrap;flex:none}
 .sm.ic{width:32px;padding:0}.sm.imp{background:var(--acc-s);color:var(--acc)}
 .sm svg.i{width:14px;height:14px}
-/* chips + lists */
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;border:1px solid var(--line);border-radius:99px;padding:5px 14px;font-weight:700;font-size:12px;color:var(--ink);background:var(--card);cursor:pointer}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chip{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:38px;border:1px solid var(--line);border-radius:12px;padding:5px 7px;font-weight:700;font-size:11.5px;line-height:1.3;color:var(--ink);background:var(--card);cursor:pointer}
 .chip.on{color:#fff;background:#6b4cf0;border-color:#6b4cf0}
+.chip span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:350px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nic{position:relative;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;overflow:hidden;flex:none;font-size:13px}
+.nic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .list{padding:4px;border-radius:16px}
 .srv,.app{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .app{cursor:default;gap:6px}
@@ -272,7 +275,11 @@ function dashHTML(d){
  ${hwidHTML(d)}${webHTML(d)}
  <button class="btn" data-act="go" data-to="servers">ភ្ជាប់ឥឡូវនេះ ${ic('arrow')}</button>`;
 }
-const netsHTML=d=>nets(d).map(n=>`<button class="chip ${n.id===S.pref.net?'on':''}" data-act="net" data-id="${esc(n.id)}">${esc(n.name)}</button>`).join('')||'<small style="padding:8px 14px;color:var(--mut)">គ្មានបណ្តាញ</small>';
+/* image URL (a relative one is on the API site) or emoji; anything else = signal icon */
+const netIcon=n=>{const i=String(n.icon||'').trim();let u='';if(/^(https?:)?\/\/|^data:image\/|\.(png|jpe?g|webp|gif|svg)(\?.*)?$/i.test(i)){try{u=new URL(i,C.API).href}catch(e){}}
+ const emo=i&&!u&&!/^fa[-\s]/i.test(i)&&i.length<=4;
+ return`<span class="nic">${emo?esc(i):'<svg class="i" viewBox="0 0 24 24"><path d="M5 20v-4M10 20v-8M15 20V8M20 20V4"/></svg>'}${u?`<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onload="this.parentNode.firstElementChild!==this&&this.parentNode.firstElementChild.remove()" onerror="this.remove()">`:''}</span>`};
+const netsHTML=d=>nets(d).map(n=>`<button class="chip ${n.id===S.pref.net?'on':''}" data-act="net" data-id="${esc(n.id)}">${netIcon(n)}<span>${esc(n.name)}</span></button>`).join('')||'<small style="padding:8px 14px;color:var(--mut)">គ្មានបណ្តាញ</small>';
 const srvHTML=d=>{const q={Excellent:'#2fb67c',Good:'#7bc043',Fair:'#f0a43a'};return vis(d).map(s=>`<button class="srv ${s.id===S.pref.srv?'on':''}" data-act="srv" data-id="${esc(s.id)}"><span class="flag"><img src="${esc(s.flag)}" alt="" onload="if(Math.abs(this.naturalWidth-this.naturalHeight)<2)this.className='sq'" onerror="this.remove()"></span><span class="nm">${esc(s.name)}<small><i class="dot" style="background:${q[s.quality]||'#aaa'}"></i>${esc(QN[s.quality]||s.quality)}</small></span><span class="ms">${+s.ping||'–'} ms</span><span class="tick">${ic('check')}</span></button>`).join('')||'<p class="note" style="padding:10px 12px;margin:0">គ្មានម៉ាស៊ីនមេសម្រាប់បណ្តាញនេះទេ។</p>'};
 function appsHTML(d){const p=plat();
  return appList(d).map(a=>{const dl=[a[p],a.ios,a.android,a.pc].find(u=>/^https?:\/\//i.test(u||'')),id=esc(a.id),n=esc(a.name);
