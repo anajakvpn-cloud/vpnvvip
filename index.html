@@ -66,7 +66,8 @@ code{flex:1;min-width:0;font:600 11px/1.5 ui-monospace,'SF Mono',Menlo,Consolas,
 .srv,.app{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
 .app{cursor:default;gap:6px}
 .srv.on{background:var(--acc-s)}
-.flag{width:30px;height:30px;border-radius:50%;object-fit:cover;background:var(--soft);flex:none}
+.flag{width:32px;height:32px;border-radius:50%;overflow:hidden;background:var(--soft);box-shadow:0 0 0 1px var(--line);flex:none}
+.flag img{display:block;width:100%;height:100%;object-fit:cover}.flag img.sq{transform:scale(1.54)}
 .nm{flex:1;min-width:0;font-weight:700;font-size:13px;line-height:1.4}.nm small{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:400;color:var(--mut)}
 .dot{width:6px;height:6px;border-radius:50%}
 .ms{font-size:11.5px;color:var(--mut);font-variant-numeric:tabular-nums}
@@ -82,6 +83,7 @@ code{flex:1;min-width:0;font:600 11px/1.5 ui-monospace,'SF Mono',Menlo,Consolas,
 /* devices */
 .dvl{margin-top:4px}
 .dv{display:flex;gap:10px;align-items:flex-start;padding:9px 0}.dv+.dv{border-top:1px solid var(--line)}
+.dv[hidden]{display:none}.sm.more{width:100%;margin-top:4px;color:var(--acc)}
 .dv .dt{flex:1;min-width:0;line-height:1.45}.dv .dt b{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
 .dv .dt small{display:block;color:var(--mut);font-size:11px;overflow-wrap:anywhere}
 .dv details summary{font-size:11px;color:var(--acc);cursor:pointer;list-style:none;width:max-content}.dv details summary::-webkit-details-marker{display:none}
@@ -141,6 +143,7 @@ const ic=n=>`<svg class="i" viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
 const fb=b=>{b=+b||0;const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i>1?b.toFixed(2):Math.round(b))+' '+u[i]};
 const fd=t=>{try{return new Date(t*1000).toLocaleDateString('km-KH',{year:'numeric',month:'short',day:'numeric'})}catch(e){return new Date(t*1000).toLocaleDateString()}};
 const fdt=t=>{if(!t)return'–';try{return new Date(t*1000).toLocaleString('km-KH',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return new Date(t*1000).toLocaleString()}};
+const ago=t=>{if(!t)return'–';const s=Date.now()/1000-t;return s<180?'ទើបតែឥឡូវនេះ':s<3600?Math.floor(s/60)+' នាទីមុន':s<86400?Math.floor(s/3600)+' ម៉ោងមុន':Math.floor(s/86400)+' ថ្ងៃមុន'};
 const go=p=>{const h='#/'+p;if(location.hash===h)route();else location.hash=h};
 const S={data:null,at:0,happ:{},pref:{net:ls.get('vip_net')||'',srv:ls.get('vip_srv')||''}};
 let tmr=0;
@@ -239,20 +242,22 @@ function hwidHTML(d){
  const h=d.hwid;if(!h)return'';
  const lim=+h.limit||0,used=+h.used||0,full=lim>0&&used>=lim,pct=lim>0?Math.min(1,used/lim):0,left=Math.max(0,lim-used);
  const list=(h.devices||[]).map(x=>{const i=hwIcon(d,x);return`<div class="dv">${i.html}<div class="dt"><b>${esc(x.model||x.os||'ឧបករណ៍')}</b>
-  <small>${esc([i.name,x.os].filter(Boolean).join(' · '))}</small><small>ប្រើចុងក្រោយ: ${esc(fdt(x.last))}</small>
+  <small>${esc([i.name,x.os].filter(Boolean).join(' · '))}</small><small>ប្រើចុងក្រោយ: ${esc(ago(x.last))}</small>
   <details><summary>ព័ត៌មានលម្អិត</summary><small>ID: ${esc(x.id||'–')}</small><small>IP: ${esc(x.ip||'–')}</small>${agentTxt(x.agent)?`<small>Agent: ${esc(agentTxt(x.agent))}</small>`:''}</details></div></div>`}).join('');
  return`<article class="card glass"><div class="cardhd"><span>ឧបករណ៍ HWID · ${lim>0?used+'/'+lim:used}</span><small>${lim>0?(full?'ពេញកំណត់':'នៅសល់ '+left+' ឧបករណ៍'):'គ្មានកំណត់'}</small></div>
  ${lim>0?`<div class="bar" style="margin-bottom:0"><u style="--p:${pct}${full?';background:var(--bad)':''}"></u></div>`:''}
  <div class="dvl">${list||'<p class="note">មិនទាន់មានឧបករណ៍ HWID ទេ។ ពេលអ្នកបន្ថែមតំណ Subscription ទៅក្នុងកម្មវិធី (AJKVPN, Happ…) ឧបករណ៍នឹងបង្ហាញនៅទីនេះ។</p>'}</div></article>`;
 }
+const moreTxt=n=>S.webOpen?'បង្រួមវិញ':'មើលបន្ថែម ('+n+')';
 function webHTML(d){
  const w=d.web;if(!w)return'';
- const list=(w.devices||[]).map(x=>`<div class="dv"><span class="tile">${ic(devIc(x.os,x.kind))}</span><div class="dt"><b>${esc([x.browser,x.os].filter(Boolean).join(' · ')||'ឧបករណ៍')}${x.current?'<span class="pill">ឧបករណ៍នេះ</span>':''}</b>
-  <small>ប្រើចុងក្រោយ: ${esc(fdt(x.last))}</small>
+ const min=Date.now()/1000-7*86400,L=(w.devices||[]).filter(x=>x.current||x.last>=min).sort((a,b)=>b.last-a.last),more=Math.max(0,L.length-2);
+ const list=L.map((x,n)=>`<div class="dv"${n>1?` data-more${S.webOpen?'':' hidden'}`:''}><span class="tile">${ic(devIc(x.os,x.kind))}</span><div class="dt"><b>${esc([x.browser,x.os].filter(Boolean).join(' · ')||'ឧបករណ៍')}${x.current?'<span class="pill">ឧបករណ៍នេះ</span>':''}</b>
+  <small>ប្រើចុងក្រោយ: ${esc(ago(x.last))}</small>
   <details><summary>ព័ត៌មានលម្អិត</summary><small>IP: ${esc(x.ip||'–')}</small><small>ចូលដំបូង: ${esc(fdt(x.first))}</small>${agentTxt(x.agent)?`<small>Agent: ${esc(agentTxt(x.agent))}</small>`:''}</details></div></div>`).join('');
- return`<article class="card glass"><div class="cardhd"><span>ការចូលតាមគេហទំព័រ</span><small>${(w.devices||[]).length} ឧបករណ៍</small></div>
+ return`<article class="card glass"><div class="cardhd"><span>ការចូលតាមគេហទំព័រ</span><small>៧ ថ្ងៃចុងក្រោយ · ${L.length} ឧបករណ៍</small></div>
  <div class="ipb"><span>IP របស់អ្នក</span><b>${esc(w.ip||'–')}</b></div>
- <div class="dvl">${list}</div></article>`;
+ <div class="dvl">${list}</div>${more?`<button class="sm more" data-act="webmore" data-n="${more}" aria-expanded="${!!S.webOpen}">${moreTxt(more)}</button>`:''}</article>`;
 }
 function dashHTML(d){
  const m=d.member,b=d.bandwidth,now=Date.now()/1000,left=Math.max(0,Math.ceil((m.expires-now)/86400)),act=m.expires>now&&m.status==='active';
@@ -268,7 +273,7 @@ function dashHTML(d){
  <button class="btn" data-act="go" data-to="servers">ភ្ជាប់ឥឡូវនេះ ${ic('arrow')}</button>`;
 }
 const netsHTML=d=>nets(d).map(n=>`<button class="chip ${n.id===S.pref.net?'on':''}" data-act="net" data-id="${esc(n.id)}">${esc(n.name)}</button>`).join('')||'<small style="padding:8px 14px;color:var(--mut)">គ្មានបណ្តាញ</small>';
-const srvHTML=d=>{const q={Excellent:'#2fb67c',Good:'#7bc043',Fair:'#f0a43a'};return vis(d).map(s=>`<button class="srv ${s.id===S.pref.srv?'on':''}" data-act="srv" data-id="${esc(s.id)}"><img class="flag" src="${esc(s.flag)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="nm">${esc(s.name)}<small><i class="dot" style="background:${q[s.quality]||'#aaa'}"></i>${esc(QN[s.quality]||s.quality)}</small></span><span class="ms">${+s.ping||'–'} ms</span><span class="tick">${ic('check')}</span></button>`).join('')||'<p class="note" style="padding:10px 12px;margin:0">គ្មានម៉ាស៊ីនមេសម្រាប់បណ្តាញនេះទេ។</p>'};
+const srvHTML=d=>{const q={Excellent:'#2fb67c',Good:'#7bc043',Fair:'#f0a43a'};return vis(d).map(s=>`<button class="srv ${s.id===S.pref.srv?'on':''}" data-act="srv" data-id="${esc(s.id)}"><span class="flag"><img src="${esc(s.flag)}" alt="" onload="if(Math.abs(this.naturalWidth-this.naturalHeight)<2)this.className='sq'" onerror="this.remove()"></span><span class="nm">${esc(s.name)}<small><i class="dot" style="background:${q[s.quality]||'#aaa'}"></i>${esc(QN[s.quality]||s.quality)}</small></span><span class="ms">${+s.ping||'–'} ms</span><span class="tick">${ic('check')}</span></button>`).join('')||'<p class="note" style="padding:10px 12px;margin:0">គ្មានម៉ាស៊ីនមេសម្រាប់បណ្តាញនេះទេ។</p>'};
 function appsHTML(d){const p=plat();
  return appList(d).map(a=>{const dl=[a[p],a.ios,a.android,a.pc].find(u=>/^https?:\/\//i.test(u||'')),id=esc(a.id),n=esc(a.name);
   return`<div class="app"><button class="main" data-act="import" data-id="${id}">${tileOf(a)}<span class="nm">${n}<small>${esc(a.sub)}</small></span></button>
@@ -319,6 +324,7 @@ function expire(e){ls.del('vip_token');S.data=null;try{sessionStorage.setItem('v
 view.addEventListener('click',e=>{
  const t=e.target.closest('[data-act]');if(!t)return;const d=S.data,a=t.dataset.act;
  if(a==='logout'){ls.del('vip_token');S.data=null;go('login')}
+ else if(a==='webmore'){S.webOpen=!S.webOpen;view.querySelectorAll('.dv[data-more]').forEach(x=>x.hidden=!S.webOpen);t.setAttribute('aria-expanded',S.webOpen);t.textContent=moreTxt(+t.dataset.n)}
  else if(a==='go')go(t.dataset.to);
  else if(a==='retry')route();
  else if(a==='copyuuid'&&d)copy(d.uuid,t);
