@@ -158,7 +158,7 @@ const app=(id,name,sub,icon,scheme)=>({id,name,sub,icon,scheme,ios:'https://exam
 const hw=(id,os,model,app,agent,ip,ago)=>({id,os,model,app,agent,ip,first:n-5*86400,last:n-ago});
 return{ok:true,token:'demo',uuid:b.uuid||'3f9a21c4-7b1e-4c2d-9a55-0e8d6f1b2a77',
 member:{status:'active',days:30,created:n-12*86400,expires:n+18*86400},bandwidth:{unlimited:false,quota:107374182400,up:6.2e9,down:41.8e9},subUrls:U('demo'),subUrlsV2box:U('v2box'),subUrlsAjk:U('ajk'),
-networks:[{id:'smart',name:'Smart',kind:'v2ray'},{id:'cellcard',name:'Cellcard',kind:'v2ray'},{id:'metfone',name:'Metfone',kind:'ajk'}],
+networks:[{id:'smart',name:'Smart',kind:'v2ray'},{id:'cellcard',name:'Cellcard',kind:'v2ray'},{id:'metfone',name:'Metfone',kind:'v2ray,ajk'},{id:'metfonedns',name:'Metfone DNS',kind:'ajk,dns'}],
 servers:[{id:'s1',name:'Cambodia',flag:'https://flagcdn.com/w80/kh.png',ping:20,quality:'Excellent',allNets:false,networkIds:['smart','cellcard']},{id:'s2',name:'Singapore',flag:'https://flagcdn.com/w80/sg.png',ping:34,quality:'Excellent',allNets:true,networkIds:[]},{id:'s3',name:'United States',flag:'https://flagcdn.com/w80/us.png',ping:218,quality:'Fair',allNets:false,networkIds:['metfone']}],
 hwid:{limit:3,used:3,devices:[hw('AJK-7F…9QX2','Android 14','Samsung A54','ajkvpn','AJKVPN/2.4 (Android)','103.1.2.3',600),hw('d4e5f6…1a2b','iOS 17','iPhone 13','v2box','V2Box/6 CFNetwork','117.20.4.8',3600),hw('a1b2c3…9f10','Android 13','Redmi Note 12','happ','Happ/2.1 (Android)','103.1.2.9',86400)]},
 web:{ip:'103.1.2.3',agent:navigator.userAgent,devices:[{kind:'mobile',os:'Android',browser:'Chrome',agent:navigator.userAgent,ip:'103.1.2.3',first:n-86400,last:n,current:true}]},
@@ -179,12 +179,14 @@ const vis=d=>(d.servers||[]).filter(s=>!S.pref.net||s.allNets||(s.networkIds||[]
 function fixPref(d){const p=S.pref;if(!nets(d).some(n=>n.id===p.net))p.net=nets(d)[0]?.id||'';const l=vis(d);if(!l.some(s=>s.id===p.srv))p.srv=l[0]?.id||'';ls.set('vip_net',p.net);ls.set('vip_srv',p.srv)}
 const isAjk=a=>/^ajk:/i.test(a.scheme||'')||String(a.id||'').toLowerCase()==='ajkvpn';
 const netKind=d=>(nets(d).find(n=>n.id===S.pref.net)||{}).kind||'v2ray';
+/* a network can have several types, sent as a list: "v2ray,ajk" -> ['v2ray','ajk'] (same rule as WEBPHP) */
+const kindList=k=>{const a=String(k||'v2ray').toLowerCase().split(/[\s,|]+/).filter(x=>['v2ray','ajk','dns','dns2'].includes(x));return a.length?a:['v2ray']};
 /* AJKVPN and V2Box have their own links, locked to that app. AJKVPN never falls back to the plain link */
 const subFor=(d,a)=>{const m=a&&isAjk(a)?d.subUrlsAjk||{}:(a&&/^v2box:/i.test(a.scheme||'')&&d.subUrlsV2box)||d.subUrls||{};return m[S.pref.net]||m['']||''};
-/* supported apps: AJKVPN first; added here when the server has AJKVPN links but no AJKVPN entry in Admin > Apps; AJK / DNS / DNS2 networks show AJKVPN only */
+/* supported apps: AJKVPN first; added here when the server has AJKVPN links but no AJKVPN entry in Admin > Apps; networks with V2Ray (also V2Ray + AJK) show every app, networks with only AJK / DNS / DNS2 show AJKVPN only */
 function appList(d){let L=(d.apps||[]).slice();
  if(!L.some(isAjk)&&Object.keys(d.subUrlsAjk||{}).length)L.unshift({id:'ajkvpn',name:'AJKVPN',sub:'Android · iOS · PC',icon:'ajkvpn',scheme:'ajk://sub?url={url}&name={name}',ios:'',android:'http://ajkvpn.de5.net',pc:''});
- if(netKind(d)!=='v2ray')L=L.filter(isAjk);
+ if(!kindList(netKind(d)).includes('v2ray'))L=L.filter(isAjk);
  const p=plat();return L.sort((a,b)=>isAjk(b)-isAjk(a)||!!b[p]-!!a[p])}
 const plat=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)?'ios':/Android/i.test(navigator.userAgent)?'android':'pc';
 const importLink=(a,raw,nm)=>{const s=a.scheme||'';if(!raw||!/^[a-z][a-z0-9+.\-]*:\/\//i.test(s)||/^(javascript|data|vbscript|file):/i.test(s))return'';
